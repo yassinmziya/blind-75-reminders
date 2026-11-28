@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bucket sort for top k frequent elements</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3f6fa;
+      --white: #ffffff;
+      --ink: #172a43;
+      --muted: #64758a;
+      --line: #dce5ef;
+      --blue: #345eea;
+      --blue-soft: #e8edff;
+      --teal: #087e83;
+      --teal-soft: #e2f5f2;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid #879cff; outline-offset: 3px; }
+    main { max-width: 1030px; margin: auto; padding: 48px 28px 64px; }
+    .eyebrow, .label, .bucket-label, .step-number, .complexity-label {
+      font: 700 11px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase;
+    }
+    .eyebrow { color: var(--blue); margin: 0 0 16px; }
+    .back { display: inline-block; margin-bottom: 30px; color: var(--blue); font-size: 13px; font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .back:focus-visible { outline: 3px solid #879cff; outline-offset: 3px; }
+    h1 { font-size: clamp(36px, 5vw, 58px); letter-spacing: -.055em; line-height: 1.03; margin: 0; max-width: 750px; }
+    h1 span { color: var(--blue); }
+    .intro { color: var(--muted); font-size: 17px; line-height: 1.5; margin: 16px 0 32px; }
+    .workspace { background: var(--white); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 12px 40px #263e5910; overflow: hidden; }
+    .row { display: grid; grid-template-columns: 152px minmax(0, 1fr); gap: 20px; padding: 25px 30px; border-bottom: 1px solid var(--line); }
+    .row:last-child { border-bottom: 0; }
+    .row-title { display: flex; gap: 10px; align-items: baseline; }
+    .step-number { color: #a4b3c4; }
+    .label { color: var(--muted); }
+    .row-body { min-width: 0; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .chip { display: inline-grid; place-items: center; min-width: 39px; height: 39px; padding: 0 10px; border-radius: 9px; background: #edf2f7; font: 700 15px var(--mono); }
+    .chip.one { color: var(--blue); background: var(--blue-soft); }
+    .chip.two { color: var(--teal); background: var(--teal-soft); }
+    .chip.hundred { color: #7856a3; background: #f2eafb; }
+    .aside { font-size: 13px; color: var(--muted); margin-left: 9px; }
+    .counts { display: flex; flex-wrap: wrap; gap: 10px; }
+    .count { display: flex; gap: 9px; align-items: center; padding: 8px 11px; background: #f6f8fb; border: 1px solid #edf1f6; border-radius: 9px; font: 14px var(--mono); }
+    .count strong { color: var(--ink); }
+    .count span { color: var(--muted); }
+    .hint { margin: 0 0 19px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .hint strong { color: var(--ink); }
+    .bucket-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+    .bucket { min-width: 0; }
+    .bucket-label { display: block; color: var(--muted); text-align: center; margin-bottom: 9px; letter-spacing: 0; }
+    .vessel { min-height: 88px; padding: 10px 4px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 4px; border: 1px solid #dfe7f0; border-top: 3px solid #c8d4e2; border-radius: 4px 4px 12px 12px; background: #f8fafc; transition: background .2s, border-color .2s, transform .2s; }
+    .vessel .chip { height: 33px; min-width: 33px; padding: 0 7px; font-size: 13px; }
+    .vessel.active { border-color: var(--blue); background: #f0f3ff; transform: translateY(-4px); }
+    .vessel.visited { background: #f0f4f8; }
+    .empty { color: #b7c3d0; font: 16px var(--mono); align-self: center; }
+    .scan-direction { display: flex; justify-content: space-between; gap: 8px; color: var(--blue); margin-top: 14px; font: 700 11px var(--mono); }
+    .scan-direction .line { flex: 1; align-self: center; border-top: 1px solid #b5c4ff; position: relative; }
+    .scan-direction .line::before { content: ""; position: absolute; left: 0; top: -4px; width: 7px; height: 7px; border-left: 1px solid #8095f0; border-bottom: 1px solid #8095f0; transform: rotate(45deg); }
+    .scan-row { background: #f8faff; }
+    .scan-content { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .scan-status { min-height: 40px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; line-height: 1.5; }
+    .scan-status strong { color: var(--blue); }
+    .result-chips { display: inline-flex; gap: 5px; }
+    .result-chips .chip { height: 32px; min-width: 32px; font-size: 13px; }
+    .actions { display: flex; gap: 8px; }
+    button { border: 0; cursor: pointer; border-radius: 9px; padding: 11px 15px; font-size: 13px; font-weight: 700; }
+    .primary { color: white; background: var(--blue); }
+    .primary:hover { background: #284ed2; }
+    .secondary { color: var(--muted); background: #e9eef5; }
+    .secondary:hover { color: var(--ink); }
+    button:disabled { cursor: default; opacity: .5; }
+    .flip { margin-top: 25px; padding: 25px 30px; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
+    .flip h2 { margin: 0 0 7px; font-size: 19px; letter-spacing: -.025em; }
+    .flip > p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .flip-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: stretch; margin-top: 18px; }
+    .flip-card { padding: 15px; border: 1px solid var(--line); border-radius: 10px; background: #f8fafc; }
+    .flip-card.chosen { background: #f2f5ff; border-color: #d7e0ff; }
+    .flip-card .label { display: block; margin-bottom: 10px; }
+    .mapping { font: 700 15px/1.5 var(--mono); color: var(--ink); }
+    .mapping span { color: var(--blue); }
+    .flip-card p { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .flip-arrow { align-self: center; color: #94a6bb; font: 22px var(--mono); }
+    .edge-case { margin-top: 14px; padding: 13px 15px; border-radius: 10px; background: var(--teal-soft); color: #285d62; font-size: 13px; line-height: 1.5; }
+    .edge-case strong { color: #075d62; }
+    .takeaway { display: grid; grid-template-columns: 1.15fr 1fr; gap: 30px; margin-top: 25px; padding: 0 3px; }
+    .takeaway h2 { font-size: 15px; margin: 0 0 8px; letter-spacing: -.01em; }
+    .takeaway p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .takeaway strong { color: var(--ink); }
+    .complexity { display: flex; gap: 20px; }
+    .complexity > div { flex: 1; }
+    .complexity-label { color: var(--muted); display: block; margin-bottom: 7px; }
+    .complexity-value { font: 700 23px var(--mono); color: var(--blue); }
+    .footnote { margin-top: 10px !important; font-size: 12px !important; }
+    @media (max-width: 620px) {
+      main { padding: 32px 16px 45px; }
+      .intro { font-size: 15px; }
+      .row { grid-template-columns: 1fr; gap: 14px; padding: 22px 17px; }
+      .bucket-grid { gap: 4px; }
+      .vessel { min-height: 75px; padding: 7px 2px; }
+      .vessel .chip { min-width: 28px; height: 29px; padding: 0 4px; font-size: 11px; }
+      .bucket-label { font-size: 10px; }
+      .takeaway { grid-template-columns: 1fr; gap: 22px; }
+      .aside { width: 100%; margin: 5px 0 0; }
+      .flip { padding: 22px 17px; }
+      .flip-grid { grid-template-columns: 1fr; gap: 8px; }
+      .flip-arrow { justify-self: center; transform: rotate(90deg); }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="../">← All problems</a>
+    <p class="eyebrow">Algorithm reminder / top k frequent</p>
+    <h1>Think in <span>frequencies.</span><br>Then use buckets.</h1>
+    <p class="intro">This is <strong>bucket sort</strong>: find the top k most frequent values without sorting them.</p>
+
+    <section class="workspace" aria-label="Bucket sort example">
+      <div class="row">
+        <div class="row-title"><span class="step-number">01</span><span class="label">Input</span></div>
+        <div class="row-body">
+          <div class="chips" aria-label="Input array: 1, 1, 1, 2, 2, 100">
+            <span class="chip one">1</span><span class="chip one">1</span><span class="chip one">1</span>
+            <span class="chip two">2</span><span class="chip two">2</span><span class="chip hundred">100</span>
+            <span class="aside">n = 6 &nbsp; / &nbsp; k = 2</span>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-title"><span class="step-number">02</span><span class="label">Count</span></div>
+        <div class="row-body">
+          <div class="counts" aria-label="Frequency map">
+            <div class="count"><strong>1</strong><span>→</span><strong>3</strong></div>
+            <div class="count"><strong>2</strong><span>→</span><strong>2</strong></div>
+            <div class="count"><strong>100</strong><span>→</span><strong>1</strong></div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-title"><span class="step-number">03</span><span class="label">Bucket</span></div>
+        <div class="row-body">
+          <p class="hint"><strong>Index = frequency.</strong> Each bucket holds the values seen that many times. Bucket 0 is unused.</p>
+          <div class="bucket-grid" id="buckets" aria-label="Buckets indexed by frequency"></div>
+          <div class="scan-direction" aria-hidden="true"><span>LOW</span><span class="line"></span><span>SCAN FROM HIGH</span></div>
+        </div>
+      </div>
+      <div class="row scan-row">
+        <div class="row-title"><span class="step-number">04</span><span class="label">Collect</span></div>
+        <div class="row-body scan-content">
+          <div class="scan-status" id="status" role="status" aria-live="polite">Start at frequency 6. Stop when you have 2 values.</div>
+          <div class="actions">
+            <button type="button" class="secondary" id="reset">Reset</button>
+            <button type="button" class="primary" id="next">Start scan</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="flip" aria-labelledby="flip-title">
+      <h2 id="flip-title">The useful flip</h2>
+      <p>Count with a map first. Then use the count as the bucket index.</p>
+      <div class="flip-grid">
+        <div class="flip-card">
+          <span class="label">Count map</span>
+          <div class="mapping">value <span>→</span> frequency</div>
+          <p>For example, 1 → 3.</p>
+        </div>
+        <div class="flip-arrow" aria-hidden="true">→</div>
+        <div class="flip-card chosen">
+          <span class="label">Frequency buckets</span>
+          <div class="mapping">frequency <span>→</span> values</div>
+          <p>Bucket 3 contains [1]. Scan from high to low.</p>
+        </div>
+      </div>
+      <div class="edge-case"><strong>Same count? Same bucket.</strong> If all six values were distinct, bucket 1 would hold all six. They are still visited only once each.</div>
+    </section>
+
+    <section class="takeaway" aria-label="Why it works">
+      <div>
+        <h2>The trick</h2>
+        <p>Indexing an array by value could need a million slots for 1,000,000. But a value can appear at most <strong>n times</strong>, so indexing by frequency needs only <strong>n + 1 buckets</strong>.</p>
+        <p class="footnote">Values with the same frequency share a bucket; ties can be returned in any order.</p>
+      </div>
+      <div>
+        <div class="complexity">
+          <div><span class="complexity-label">Expected time</span><span class="complexity-value">O(n)</span></div>
+          <div><span class="complexity-label">Space</span><span class="complexity-value">O(n)</span></div>
+        </div>
+        <p class="footnote">Count n inputs, place each distinct value once, then scan at most n buckets and n values. Hash-map operations are expected O(1).</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    const input = [1, 1, 1, 2, 2, 100];
+    const k = 2;
+    const counts = new Map();
+    for (const value of input) counts.set(value, (counts.get(value) || 0) + 1);
+    const buckets = Array.from({ length: input.length + 1 }, () => []);
+    for (const [value, frequency] of counts) buckets[frequency].push(value);
+
+    const bucketGrid = document.getElementById("buckets");
+    const status = document.getElementById("status");
+    const next = document.getElementById("next");
+    const reset = document.getElementById("reset");
+    const colorClass = value => value === 1 ? "one" : value === 2 ? "two" : "hundred";
+    let frequency = input.length;
+    let result = [];
+    let active = null;
+
+    function renderBuckets() {
+      bucketGrid.replaceChildren();
+      for (let i = 1; i <= input.length; i++) {
+        const bucket = document.createElement("div");
+        bucket.className = "bucket";
+        const label = document.createElement("span");
+        label.className = "bucket-label";
+        label.textContent = `${i}×`;
+        const vessel = document.createElement("div");
+        vessel.className = "vessel" + (i === active ? " active" : i > frequency ? " visited" : "");
+        vessel.setAttribute("aria-label", `Frequency ${i}: ${buckets[i].length ? buckets[i].join(", ") : "empty"}`);
+        if (buckets[i].length === 0) {
+          const empty = document.createElement("span");
+          empty.className = "empty";
+          empty.setAttribute("aria-hidden", "true");
+          empty.textContent = "·";
+          vessel.append(empty);
+        } else {
+          for (const value of buckets[i]) {
+            const chip = document.createElement("span");
+            chip.className = `chip ${colorClass(value)}`;
+            chip.textContent = value;
+            vessel.append(chip);
+          }
+        }
+        bucket.append(label, vessel);
+        bucketGrid.append(bucket);
+      }
+    }
+
+    function renderStatus(message) {
+      status.replaceChildren(document.createTextNode(message));
+      if (result.length) {
+        const output = document.createElement("span");
+        output.className = "result-chips";
+        output.setAttribute("aria-label", `Collected values: ${result.join(", ")}`);
+        for (const value of result) {
+          const chip = document.createElement("span");
+          chip.className = `chip ${colorClass(value)}`;
+          chip.textContent = value;
+          output.append(chip);
+        }
+        status.append(output);
+      }
+    }
+
+    next.addEventListener("click", () => {
+      active = frequency;
+      const found = buckets[frequency].slice(0, k - result.length);
+      result.push(...found);
+      frequency--;
+      const done = result.length === k;
+      const message = done ? "Top 2 found:" : found.length ? `At ${active}×, collect ${found.join(", ")}:` : `At ${active}×, nothing here.`;
+      renderBuckets();
+      renderStatus(message);
+      next.textContent = done ? "Scan complete" : "Next bucket";
+      next.disabled = done;
+    });
+
+    reset.addEventListener("click", () => {
+      frequency = input.length;
+      result = [];
+      active = null;
+      next.disabled = false;
+      next.textContent = "Start scan";
+      renderBuckets();
+      renderStatus("Start at frequency 6. Stop when you have 2 values.");
+    });
+
+    renderBuckets();
+  </script>
+</body>
+</html>

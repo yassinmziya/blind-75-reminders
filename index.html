@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Visual reminders for the ideas behind Blind 75 problems.">
+  <title>Blind 75 reminders</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script defer src="assets/catalog.js"></script>
+  <script defer src="assets/index.js"></script>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow"><span aria-hidden="true">✳</span> A personal field guide</p>
+      <div class="hero-layout">
+        <div>
+          <h1>Remember the <em>idea.</em></h1>
+          <p class="intro">Small visual reminders for the tricks hiding inside Blind 75 problems.</p>
+        </div>
+        <div class="coverage">
+          <span class="coverage-number" id="coverage-number">1 / 75</span>
+          <span class="coverage-caption">problems with reminders</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="library" aria-labelledby="library-title">
+      <div class="library-header">
+        <div><p class="eyebrow">The collection</p><h2 id="library-title">Find a problem</h2></div>
+        <div class="controls">
+          <label class="search-label" for="search">Search problems</label>
+          <div class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search a problem or idea" autocomplete="off"></div>
+          <label class="filter"><input type="checkbox" id="available-only"><span>Available only</span></label>
+        </div>
+      </div>
+      <p class="results" id="results" aria-live="polite"></p>
+      <div id="groups"></div>
+      <p class="empty" id="empty" hidden>No matching problems. Try a different search or turn off the filter.</p>
+      <noscript><p class="empty">Enable JavaScript to see the problem catalog.</p></noscript>
+    </section>
+    <footer>Built for a quick look, not another course.</footer>
+  </main>
+</body>
+</html>
