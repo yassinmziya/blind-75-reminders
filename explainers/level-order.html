@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Level order traversal: snapshot the queue</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3f6fa;
+      --ink: #172a43;
+      --muted: #64758a;
+      --line: #dce5ef;
+      --blue: #345eea;
+      --blue-soft: #e8edff;
+      --teal: #087e83;
+      --teal-soft: #e2f5f2;
+      --sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+    main { max-width: 1030px; margin: auto; padding: 48px 28px 64px; }
+    a { color: var(--blue); text-underline-offset: 3px; }
+    :focus-visible { outline: 3px solid #879cff; outline-offset: 4px; }
+    .back { display: inline-block; margin-bottom: 30px; font-size: 13px; font-weight: 700; }
+    .eyebrow, .label { font: 700 11px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+    .eyebrow { color: var(--blue); margin: 0 0 16px; }
+    h1 { margin: 0; font-size: clamp(36px, 5vw, 58px); letter-spacing: -.055em; line-height: 1.03; }
+    h1 span { color: var(--blue); }
+    .intro { color: var(--muted); font-size: 17px; line-height: 1.5; margin: 16px 0 32px; }
+    .card { background: white; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 12px 40px #263e5910; overflow: hidden; }
+    .card-head { padding: 24px 28px 0; }
+    .card-head h2, .notes h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+    .card-head p { color: var(--muted); margin: 8px 0 0; font-size: 14px; line-height: 1.5; }
+    .visual { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .9fr); gap: 20px; align-items: center; padding: 15px 28px 28px; }
+    .tree { position: relative; width: 100%; max-width: 430px; aspect-ratio: 430 / 245; margin: 0 auto; }
+    .tree svg { width: 100%; height: 100%; position: absolute; inset: 0; }
+    .tree line { stroke: #cbd6e5; stroke-width: 2; }
+    .node { display: grid; place-items: center; position: absolute; transform: translate(-50%, -50%); width: clamp(40px, 8vw, 52px); aspect-ratio: 1; border-radius: 50%; border: 2px solid #d6e0ec; background: #f8fafc; color: var(--ink); font: 700 15px var(--mono); }
+    .node.current { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+    .node.done { color: var(--teal); background: var(--teal-soft); border-color: #b6e2dc; }
+    .work { border: 1px solid #e8eef5; border-radius: 12px; background: #f7f9fd; padding: 20px; }
+    .label { color: var(--muted); }
+    .queue { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 12px 0 5px; min-height: 40px; }
+    .chip { display: inline-grid; place-items: center; min-width: 39px; height: 39px; padding: 0 10px; border-radius: 9px; background: var(--blue-soft); color: var(--blue); font: 700 15px var(--mono); }
+    .empty { color: var(--muted); font: 14px var(--mono); }
+    .queue-caption { color: var(--muted); font-size: 12px; margin: 7px 0 16px; }
+    .snapshot { padding: 12px; border-radius: 9px; background: white; border: 1px solid var(--line); font-size: 13px; line-height: 1.5; }
+    .snapshot strong { color: var(--blue); }
+    .result { margin-top: 18px; }
+    .result-value { color: var(--teal); font: 700 14px/1.7 var(--mono); overflow-wrap: anywhere; margin: 8px 0 0; }
+    .controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 18px 28px; border-top: 1px solid var(--line); background: #f8faff; }
+    .status { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0; }
+    .actions { display: flex; gap: 8px; }
+    button { border: 0; cursor: pointer; border-radius: 9px; padding: 11px 15px; font: 700 13px var(--sans); }
+    .primary { color: white; background: var(--blue); }
+    .primary:hover { background: #284ed2; }
+    .secondary { color: var(--muted); background: #e9eef5; }
+    button:disabled { cursor: default; opacity: .5; }
+    .notes { display: grid; grid-template-columns: 1.15fr 1fr; gap: 30px; margin-top: 28px; padding: 0 3px; }
+    .notes p { margin: 9px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .notes strong { color: var(--ink); }
+    .code { margin: 12px 0 0; padding: 16px; border-radius: 10px; background: #e8eef7; color: var(--ink); font: 12px/1.8 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .complexity { color: var(--blue); font: 700 18px var(--mono); }
+    @media (max-width: 680px) {
+      main { padding: 32px 16px 45px; }
+      .intro { font-size: 15px; }
+      .visual { grid-template-columns: 1fr; padding: 12px 17px 20px; }
+      .card-head { padding: 22px 17px 0; }
+      .controls { padding: 18px 17px; }
+      .notes { grid-template-columns: 1fr; gap: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="../">← All problems</a>
+    <p class="eyebrow">Algorithm reminder / binary tree level order traversal</p>
+    <h1>Snapshot the <span>queue.</span></h1>
+    <p class="intro">In BFS, the queue starts each round with <strong>one whole level</strong>. Save its size before adding children.</p>
+
+    <section class="card" aria-labelledby="example-title">
+      <div class="card-head">
+        <h2 id="example-title">One round, one level</h2>
+        <p>Process exactly the saved number of nodes. Their children wait for the next round.</p>
+      </div>
+      <div class="visual">
+        <div class="tree" role="img" aria-label="Tree: root 3 has children 9 and 20. Node 20 has children 15 and 7.">
+          <svg viewBox="0 0 430 245" aria-hidden="true">
+            <line x1="215" y1="30" x2="105" y2="120"></line>
+            <line x1="215" y1="30" x2="325" y2="120"></line>
+            <line x1="325" y1="120" x2="270" y2="215"></line>
+            <line x1="325" y1="120" x2="380" y2="215"></line>
+          </svg>
+          <span class="node current" id="node-3" style="left:50%;top:12.24%">3</span>
+          <span class="node" id="node-9" style="left:24.42%;top:48.98%">9</span>
+          <span class="node" id="node-20" style="left:75.58%;top:48.98%">20</span>
+          <span class="node" id="node-15" style="left:62.79%;top:87.76%">15</span>
+          <span class="node" id="node-7" style="left:88.37%;top:87.76%">7</span>
+        </div>
+        <div class="work" aria-live="polite">
+          <span class="label">Queue at start of round</span>
+          <div class="queue" id="queue" role="group" aria-label="Queue, front to back"></div>
+          <p class="queue-caption">Front → back</p>
+          <div class="snapshot" id="snapshot"></div>
+          <div class="result"><span class="label">Collected levels</span><p class="result-value" id="result">[]</p></div>
+        </div>
+      </div>
+      <div class="controls">
+        <p class="status" id="status" role="status">Start with the root in the queue.</p>
+        <div class="actions">
+          <button type="button" class="secondary" id="reset">Reset</button>
+          <button type="button" class="primary" id="next">Process level</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="notes" aria-label="Algorithm and complexity">
+      <div>
+        <h2>The coding trick</h2>
+        <p>Capture <strong>levelSize = queue.size</strong> once. The queue grows as you add children, but this round still processes only that saved count.</p>
+        <pre class="code">queue = [root] if root exists, else []
+result = []
+while queue is not empty:
+  levelSize = queue.size
+  level = []
+  repeat levelSize times:
+    node = queue.removeFront()
+    level.append(node.value)
+    enqueue node's non-empty children
+  result.append(level)
+return result</pre>
+      </div>
+      <div>
+        <h2>Why the boundary matters</h2>
+        <p>Draining the queue until empty would also process newly added children, mixing multiple levels into one.</p>
+        <p><span class="complexity">O(n)</span> time: each node enters and leaves the queue once, assuming constant-time queue operations.</p>
+        <p><span class="complexity">O(w)</span> queue space for maximum width w. The returned levels use <strong>O(n)</strong> space.</p>
+        <p>DFS works too: pass the depth down and add each value to its matching result row.</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    const root = { value: 3, children: [
+      { value: 9, children: [] },
+      { value: 20, children: [{ value: 15, children: [] }, { value: 7, children: [] }] },
+    ] };
+    const allNodes = [3, 9, 20, 15, 7];
+    const queueView = document.getElementById("queue");
+    const snapshot = document.getElementById("snapshot");
+    const resultView = document.getElementById("result");
+    const status = document.getElementById("status");
+    const next = document.getElementById("next");
+    const reset = document.getElementById("reset");
+    let queue;
+    let result;
+
+    function render() {
+      queueView.replaceChildren();
+      queueView.setAttribute("aria-label", `Queue, front to back: ${queue.length ? queue.map(node => node.value).join(", ") : "empty"}`);
+      if (queue.length === 0) {
+        const empty = document.createElement("span");
+        empty.className = "empty";
+        empty.textContent = "empty";
+        queueView.append(empty);
+      }
+      for (const node of queue) {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = node.value;
+        queueView.append(chip);
+      }
+      snapshot.textContent = queue.length
+        ? `Save levelSize = ${queue.length}. Process exactly ${queue.length} ${queue.length === 1 ? "node" : "nodes"}.`
+        : "Queue empty. All levels collected.";
+      resultView.textContent = JSON.stringify(result);
+      const current = queue.map(node => node.value);
+      const visited = result.flat();
+      for (const value of allNodes) {
+        document.getElementById(`node-${value}`).className =
+          `node${current.includes(value) ? " current" : visited.includes(value) ? " done" : ""}`;
+      }
+      next.disabled = queue.length === 0;
+      next.textContent = queue.length ? "Process level" : "Traversal complete";
+    }
+
+    next.addEventListener("click", () => {
+      const levelSize = queue.length;
+      const level = [];
+      for (let i = 0; i < levelSize; i++) {
+        const node = queue[i];
+        level.push(node.value);
+        queue.push(...node.children);
+      }
+      queue = queue.slice(levelSize);
+      result.push(level);
+      status.textContent = `Collected [${level.join(", ")}]. ${queue.length ? "Children are queued for the next round." : "No nodes remain."}`;
+      render();
+    });
+
+    reset.addEventListener("click", () => {
+      queue = [root];
+      result = [];
+      status.textContent = "Start with the root in the queue.";
+      render();
+    });
+
+    queue = [root];
+    result = [];
+    render();
+  </script>
+</body>
+</html>

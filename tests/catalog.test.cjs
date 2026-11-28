@@ -111,3 +111,29 @@ test("BST reminder shows inherited bounds and the ancestor violation", () => {
   assert.equal(elements["detail-text"].children[0].textContent, "Invalid. ");
   assert.match(elements["detail-text"].children[1].textContent, /10's left subtree/);
 });
+
+test("level-order walkthrough snapshots each queue and resets", () => {
+  const html = fs.readFileSync(path.join(root, "explainers/level-order.html"), "utf8");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const { elements, document } = documentFor([
+    "queue", "snapshot", "result", "status", "next", "reset",
+    "node-3", "node-9", "node-20", "node-15", "node-7",
+  ]);
+  vm.runInNewContext(script, { document });
+  assert.match(elements.snapshot.textContent, /levelSize = 1/);
+  elements.next.listeners.click();
+  assert.equal(elements.result.textContent, "[[3]]");
+  assert.deepEqual(elements.queue.children.map(chip => chip.textContent), [9, 20]);
+  assert.equal(elements.queue["aria-label"], "Queue, front to back: 9, 20");
+  assert.match(elements.snapshot.textContent, /levelSize = 2/);
+  elements.next.listeners.click();
+  assert.equal(elements.result.textContent, "[[3],[9,20]]");
+  assert.deepEqual(elements.queue.children.map(chip => chip.textContent), [15, 7]);
+  elements.next.listeners.click();
+  assert.equal(elements.result.textContent, "[[3],[9,20],[15,7]]");
+  assert.equal(elements.next.disabled, true);
+  elements.reset.listeners.click();
+  assert.equal(elements.result.textContent, "[]");
+  assert.equal(elements.next.disabled, false);
+  assert.deepEqual(elements.queue.children.map(chip => chip.textContent), [3]);
+});
