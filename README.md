@@ -2,6 +2,8 @@
 
 A personal collection of visual reminders for ideas behind Blind 75 problems. The index lists all 75 problems and marks which ones have an explainer. It does not track solved status.
 
+**Live site:** https://yassinmziya.github.io/blind-75-reminders/
+
 ## Explore locally
 
 Open `index.html` in a browser, or run `python3 -m http.server 8000` from this directory and visit `http://localhost:8000/`. JavaScript is required for the index.
