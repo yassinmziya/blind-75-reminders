@@ -30,7 +30,8 @@ const catalog = [
   { topic: "Trees", problems: [
     { title: "Invert Binary Tree" }, { title: "Maximum Depth of Binary Tree" }, { title: "Same Tree" },
     { title: "Subtree of Another Tree" }, { title: "Lowest Common Ancestor of a Binary Search Tree" },
-    { title: "Binary Tree Level Order Traversal" }, { title: "Validate Binary Search Tree" },
+    { title: "Binary Tree Level Order Traversal" },
+    { title: "Validate Binary Search Tree", explainers: [{ title: "Carry the bounds", path: "explainers/validate-bst.html" }] },
     { title: "Kth Smallest Element In a Bst" }, { title: "Construct Binary Tree From Preorder And Inorder Traversal" },
     { title: "Binary Tree Maximum Path Sum" }, { title: "Serialize And Deserialize Binary Tree" },
   ] },

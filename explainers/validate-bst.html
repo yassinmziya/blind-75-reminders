@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Validate a BST: carry the bounds</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3f6fa;
+      --white: #fff;
+      --ink: #172a43;
+      --muted: #64758a;
+      --line: #dce5ef;
+      --blue: #345eea;
+      --soft: #e8edff;
+      --red: #ab414c;
+      --red-soft: #fff0ef;
+      --sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+    main { max-width: 1030px; margin: auto; padding: 48px 28px 64px; }
+    a { color: var(--blue); text-underline-offset: 3px; }
+    :focus-visible { outline: 3px solid #879cff; outline-offset: 4px; }
+    .back { display: inline-block; margin-bottom: 30px; font-size: 13px; font-weight: 700; }
+    .eyebrow, .label { font: 700 11px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+    .eyebrow { color: var(--blue); margin: 0 0 16px; }
+    h1 { margin: 0; font-size: clamp(36px, 5vw, 58px); letter-spacing: -.055em; line-height: 1.03; }
+    h1 span { color: var(--blue); }
+    .intro { color: var(--muted); font-size: 17px; line-height: 1.5; margin: 16px 0 32px; }
+    .card { background: var(--white); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 12px 40px #263e5910; overflow: hidden; }
+    .card-head { padding: 24px 28px 0; }
+    .card-head h2, .rules h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+    .card-head p { color: var(--muted); margin: 8px 0 0; font-size: 14px; line-height: 1.5; }
+    .visual { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; align-items: center; padding: 12px 28px 28px; }
+    .tree { position: relative; width: 100%; max-width: 570px; aspect-ratio: 570 / 260; margin: 0 auto; }
+    .tree svg { width: 100%; height: 100%; position: absolute; inset: 0; }
+    .tree line { stroke: #cbd6e5; stroke-width: 2; }
+    .node { position: absolute; transform: translate(-50%, -50%); width: clamp(42px, 8vw, 54px); aspect-ratio: 1; border-radius: 50%; border: 2px solid #d6e0ec; background: #f8fafc; color: var(--ink); font: 700 16px var(--mono); cursor: pointer; }
+    .node:hover { border-color: #9db0fb; }
+    .node[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); background: var(--soft); }
+    .node.invalid { border-color: #df9298; background: var(--red-soft); color: var(--red); }
+    .node.invalid[aria-pressed="true"] { border-color: var(--red); box-shadow: 0 0 0 5px #fbe0df; }
+    .detail { background: #f5f8fc; border: 1px solid #e8eef5; border-radius: 12px; padding: 19px; }
+    .label { color: var(--muted); display: block; }
+    .bound { display: block; margin: 12px 0; color: var(--blue); font: 700 20px/1.4 var(--mono); }
+    .detail p { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 0; }
+    .detail p strong { color: var(--ink); }
+    .detail p.invalid-text strong { color: var(--red); }
+    .rule-strip { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+    .direction { padding: 19px 28px; }
+    .direction + .direction { border-left: 1px solid var(--line); }
+    .direction .label { margin-bottom: 8px; }
+    .direction strong { color: var(--blue); font: 700 14px var(--mono); }
+    .direction p { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 28px; padding: 0 3px; }
+    .rules p { margin: 9px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .rules strong { color: var(--ink); }
+    .code { margin: 12px 0 0; padding: 16px; border-radius: 10px; background: #e8eef7; color: var(--ink); font: 12px/1.8 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .complexity { color: var(--blue); font: 700 18px var(--mono); }
+    @media (max-width: 680px) {
+      main { padding: 32px 16px 45px; }
+      .intro { font-size: 15px; }
+      .visual { grid-template-columns: 1fr; padding: 12px 17px 20px; }
+      .card-head { padding: 22px 17px 0; }
+      .direction { padding: 17px; }
+      .rules { grid-template-columns: 1fr; gap: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="../">← All problems</a>
+    <p class="eyebrow">Algorithm reminder / validate binary search tree</p>
+    <h1>Carry the <span>bounds.</span></h1>
+    <p class="intro">Every node must fit the limits set by <strong>all its ancestors</strong>, not just its parent.</p>
+
+    <section class="card" aria-labelledby="example-title">
+      <div class="card-head">
+        <h2 id="example-title">Looks fine locally. Is it a BST?</h2>
+        <p>Each child is on the correct side of its parent. Select a node to see its inherited bounds.</p>
+      </div>
+      <div class="visual">
+        <div class="tree" role="group" aria-label="Example tree. Root 10 has children 5 and 15. Node 5 has children 2 and 12.">
+          <svg viewBox="0 0 570 260" aria-hidden="true">
+            <line x1="285" y1="35" x2="150" y2="125"></line>
+            <line x1="285" y1="35" x2="420" y2="125"></line>
+            <line x1="150" y1="125" x2="80" y2="225"></line>
+            <line x1="150" y1="125" x2="220" y2="225"></line>
+          </svg>
+          <button type="button" class="node" id="node-10" style="left:50%;top:13.46%" aria-label="Node 10, root" aria-pressed="false">10</button>
+          <button type="button" class="node" id="node-5" style="left:26.32%;top:48.08%" aria-label="Node 5, left child of 10" aria-pressed="false">5</button>
+          <button type="button" class="node" id="node-15" style="left:73.68%;top:48.08%" aria-label="Node 15, right child of 10" aria-pressed="false">15</button>
+          <button type="button" class="node" id="node-2" style="left:14.04%;top:86.54%" aria-label="Node 2, left child of 5" aria-pressed="false">2</button>
+          <button type="button" class="node invalid" id="node-12" style="left:38.60%;top:86.54%" aria-label="Node 12, right child of 5, violates the root's bound" aria-pressed="true">12</button>
+        </div>
+        <div class="detail" aria-live="polite">
+          <span class="label" id="detail-label">Node 12 must fit</span>
+          <span class="bound" id="detail-bound">5 &lt; 12 &lt; 10</span>
+          <p id="detail-text" class="invalid-text"><strong>Invalid.</strong> 12 is greater than its parent 5, but it is still in 10's left subtree.</p>
+        </div>
+      </div>
+      <div class="rule-strip">
+        <div class="direction"><span class="label">Go left</span><strong>(lower, node)</strong><p>Keep the lower bound. Tighten the upper bound.</p></div>
+        <div class="direction"><span class="label">Go right</span><strong>(node, upper)</strong><p>Tighten the lower bound. Keep the upper bound.</p></div>
+      </div>
+    </section>
+
+    <section class="rules" aria-label="Recursion and complexity">
+      <div>
+        <h2>The recursive check</h2>
+        <p>Start unbounded. At every node, check <strong>lower &lt; value &lt; upper</strong>, then pass the narrowed bounds down.</p>
+        <pre class="code">valid(node, lower, upper):
+  if node is empty: return true
+  if node.value ≤ lower or node.value ≥ upper: return false
+  return valid(node.left, lower, node.value)
+     and valid(node.right, node.value, upper)</pre>
+        <p>Bounds are exclusive: duplicate values are invalid for this problem.</p>
+      </div>
+      <div>
+        <h2>Why it works</h2>
+        <p>Each ancestor leaves a constraint behind. Passing both bounds preserves every constraint as you descend.</p>
+        <p><span class="complexity">O(n)</span> time: check each node at most once.</p>
+        <p><span class="complexity">O(h)</span> space: recursion stack height. Worst case <strong>O(n)</strong> for a skewed tree.</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    const nodes = {
+      10: { bound: "−∞ < 10 < +∞", text: "The root starts with no limits.", invalid: false },
+      5: { bound: "−∞ < 5 < 10", text: "Going left of 10 sets the upper bound to 10.", invalid: false },
+      15: { bound: "10 < 15 < +∞", text: "Going right of 10 sets the lower bound to 10.", invalid: false },
+      2: { bound: "−∞ < 2 < 5", text: "Going left of 5 tightens the upper bound to 5.", invalid: false },
+      12: { bound: "5 < 12 < 10", text: "12 is greater than its parent 5, but it is still in 10's left subtree.", invalid: true },
+    };
+    const label = document.getElementById("detail-label");
+    const bound = document.getElementById("detail-bound");
+    const text = document.getElementById("detail-text");
+
+    for (const value of Object.keys(nodes)) {
+      document.getElementById(`node-${value}`).addEventListener("click", () => {
+        for (const other of Object.keys(nodes)) {
+          document.getElementById(`node-${other}`).setAttribute("aria-pressed", String(other === value));
+        }
+        const info = nodes[value];
+        label.textContent = `Node ${value} must fit`;
+        bound.textContent = info.bound;
+        text.className = info.invalid ? "invalid-text" : "";
+        const verdict = document.createElement("strong");
+        verdict.textContent = info.invalid ? "Invalid. " : "Valid here. ";
+        text.replaceChildren(verdict, document.createTextNode(info.text));
+      });
+    }
+  </script>
+</body>
+</html>

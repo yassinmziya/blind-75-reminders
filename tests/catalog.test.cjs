@@ -94,3 +94,20 @@ test("bucket walkthrough scans from high to low, stops at k, and resets", () => 
   assert.equal(elements.next.textContent, "Start scan");
   assert.equal(elements.status.children[0].textContent, "Start at frequency 6. Stop when you have 2 values.");
 });
+
+test("BST reminder shows inherited bounds and the ancestor violation", () => {
+  const html = fs.readFileSync(path.join(root, "explainers/validate-bst.html"), "utf8");
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const { elements, document } = documentFor([
+    "node-10", "node-5", "node-15", "node-2", "node-12", "detail-label", "detail-bound", "detail-text",
+  ]);
+  vm.runInNewContext(script, { document });
+  elements["node-5"].listeners.click();
+  assert.equal(elements["detail-bound"].textContent, "−∞ < 5 < 10");
+  assert.equal(elements["node-5"]["aria-pressed"], "true");
+  assert.equal(elements["node-12"]["aria-pressed"], "false");
+  elements["node-12"].listeners.click();
+  assert.equal(elements["detail-bound"].textContent, "5 < 12 < 10");
+  assert.equal(elements["detail-text"].children[0].textContent, "Invalid. ");
+  assert.match(elements["detail-text"].children[1].textContent, /10's left subtree/);
+});
